@@ -1,0 +1,38 @@
+name: Caching Demo
+
+on: [push, workflow_dispatch]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout Code
+      uses: actions/checkout@v4
+
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: '18'
+
+    # --- STEP TO ADD: Manual Caching ---
+    - name: Cache Node Modules
+      id: npm-cache
+      uses: actions/cache@v4
+      with:
+        # What folder do we want to cache?
+        # For npm, it's better to cache the ~/.npm directory rather than node_modules directly
+        path: ~/.npm
+        # The key is the unique ID for this cache.
+        # It includes the OS and a hash of your lock file.
+        key: ${{ runner.os }}-node-${{ hashFiles('**/package-lock.json') }}
+        # If an exact match isn't found, look for keys starting with this prefix
+        restore-keys: |
+          ${{ runner.os }}-node-
+
+    - name: Install Dependencies
+      # We run 'ci' (clean install). It will check the cache first.
+      run: npm ci
+
+    - name: Run Build
+      run: npm run build --if-present
